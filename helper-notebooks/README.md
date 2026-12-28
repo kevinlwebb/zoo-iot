@@ -8,4 +8,4 @@ Helper functions and exploratory **Jupyter notebooks** supporting the **Zoo IoT*
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](../LICENSE).

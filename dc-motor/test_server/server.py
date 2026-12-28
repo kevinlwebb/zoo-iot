@@ -1,44 +1,49 @@
-import socket # Import socket module import thread
-import thread
+"""Python 3 multi-client TCP test server for Zoo IoT DC motor testing."""
+
 import signal
+import socket
 import sys
+import threading
 
-def on_new_client(clientsocket,addr):
+HOST = ""
+PORT = 12345
+
+
+def on_new_client(clientsocket: socket.socket, addr: tuple[str, int]) -> None:
+    try:
+        while True:
+            data = clientsocket.recv(1024)
+            if not data:
+                break
+            msg = data.decode("utf-8", errors="replace")
+            print(f"{addr} >> {msg}")
+            reply = input("SERVER >> ")
+            clientsocket.sendall(reply.encode("utf-8"))
+    finally:
+        clientsocket.close()
+
+
+def main() -> None:
+    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+
+    def signal_handler(_sig, _frame):
+        print("\nShutting down server...")
+        server.close()
+        sys.exit(0)
+
+    signal.signal(signal.SIGINT, signal_handler)
+    server.bind((HOST, PORT))
+    server.listen(5)
+    print(f"Server started on port {PORT}. Press Ctrl+C to stop.")
+    print("Waiting for clients...")
+
     while True:
-        msg = clientsocket.recv(1024)
-        #do some checks and if msg == someWeirdSignal: break:
-        print addr, ' >> ', msg
-        msg = raw_input('SERVER >> ')
-        #Maybe some code to compute the last digit of PI, play game or anything else can go here and when you are done.
-        clientsocket.send(msg)
-    clientsocket.close()
-
-def signal_handler(sig, frame):
-    print('You pressed Ctrl+C!')
-    s.close()
-    sys.exit(0)
-
-signal.signal(signal.SIGINT, signal_handler)
-print('Press Ctrl+C')
+        client_sock, addr = server.accept()
+        print("Got connection from", addr)
+        t = threading.Thread(target=on_new_client, args=(client_sock, addr), daemon=True)
+        t.start()
 
 
-
-s = socket.socket()         # Create a socket object
-host = socket.gethostname() # Get local machine name
-port = 12345                # Reserve a port for your service.
-
-print 'Server started!'
-print 'Waiting for clients...'
-
-#s.bind((host, port))
-s.bind(('', port))          # Bind to the port
-s.listen(5)                 # Now wait for client connection.
-
-while True:
-   c, addr = s.accept()     # Establish connection with client.
-   print('Got connection from', addr)   
-   thread.start_new_thread(on_new_client,(c,addr))
-   #Note it's (addr,) not (addr) because second parameter is a tuple
-   #Edit: (c,addr)
-   #that's how you pass arguments to functions when creating new threads using thread module.
-s.close()
+if __name__ == "__main__":
+    main()
